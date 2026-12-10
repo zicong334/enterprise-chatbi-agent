@@ -307,6 +307,28 @@
         } else { toast('当前浏览器不支持剪贴板 API', 'warn'); }
       }
 
+      /* SQL 高亮：先整体转义再做单遍分词，模型输出不会被当作 HTML 执行 */
+      var SQL_TOKEN_RE = /('[^']*')|(--[^\n]*)|\b(SELECT|FROM|WHERE|GROUP\s+BY|ORDER\s+BY|LIMIT|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|ON|AS|AND|OR|NOT|IN|IS|NULL|CASE|WHEN|THEN|ELSE|END|DISTINCT|HAVING|UNION|ALL|WITH|BETWEEN|LIKE|ILIKE|EXISTS|ASC|DESC|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|COUNT|SUM|AVG|MIN|MAX|ROUND|COALESCE|CAST|DATE|INTERVAL)\b|(\b\d+(?:\.\d+)?\b)/gi;
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function sqlHtml(sql) {
+        if (!sql) { return ''; }
+        return escapeHtml(sql).replace(SQL_TOKEN_RE, function (m, str, com, kw, num) {
+          if (str) { return '<span class="tok-str">' + str + '</span>'; }
+          if (com) { return '<span class="tok-com">' + com + '</span>'; }
+          if (kw) { return '<span class="tok-kw">' + kw + '</span>'; }
+          return '<span class="tok-num">' + num + '</span>';
+        });
+      }
+
+      function statusLabel(status) {
+        if (status === 'answered') { return '已回答'; }
+        if (status === 'clarify') { return '待澄清'; }
+        if (status === 'refused') { return '已拒绝'; }
+        return '错误';
+      }
+
       function reconnect() {
         toast('正在重新连接后端…', 'info');
         loadHealth().then(function () { loadMetrics(); loadSchema(); loadEval(); });
@@ -462,6 +484,8 @@
         turnClass: turnClass,
         tenantName: tenantName,
         copySql: copySql,
+        sqlHtml: sqlHtml,
+        statusLabel: statusLabel,
         exportCsv: exportCsv,
         fmtCell: fmtCell,
         fmtInt: fmtInt,

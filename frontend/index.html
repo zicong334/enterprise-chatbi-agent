@@ -103,6 +103,7 @@
                 <span class="tenant-pill">{{ tenantName(t.tenantId) }}</span>
                 <span>{{ t.question }}</span>
                 <span v-if="t.resolvedOption" class="tenant-pill tenant-pill-clarify">口径：{{ t.resolvedOption }}</span>
+                <span class="status-pill" :class="'sp-' + t.payload.status">{{ statusLabel(t.payload.status) }}</span>
               </div>
 
               <!-- status = answered -->
@@ -112,7 +113,7 @@
                     <span class="sql-title">生成的 SQL</span>
                     <button class="btn btn-mini" type="button" @click="copySql(t.payload.sql)">复制</button>
                   </div>
-                  <pre class="sql-code">{{ t.payload.sql || '' }}</pre>
+                  <pre class="sql-code" v-html="sqlHtml(t.payload.sql)"></pre>
                 </div>
 
                 <div v-if="(t.payload.columns || []).length" class="table-wrap">
@@ -270,6 +271,7 @@
         <section class="card">
           <header class="card-head">
             <h2>评测看板</h2>
+            <span class="caliber-chip">双口径</span>
             <span class="muted">{{ evalCaption }}</span>
           </header>
           <div class="card-body">
