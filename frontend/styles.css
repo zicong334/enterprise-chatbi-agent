@@ -834,3 +834,46 @@ input:disabled { opacity: 0.55; cursor: not-allowed; }
 .kpi-main-real { font-size: 26px; }
 .kpi-caliber { margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: var(--text-faint); }
 .meta-chip-warn { color: #d98f2b; border-color: rgba(217, 143, 43, 0.5); }
+
+/* ---- UI 质感增强：SQL 高亮 / 状态胶囊 / 表格滚动 / 动效 ---- */
+.tok-kw { color: #7dd3fc; font-weight: 600; }
+.tok-str { color: #fbbf24; }
+.tok-num { color: #a7f3e4; }
+.tok-com { color: #63758a; font-style: italic; }
+
+.status-pill {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.sp-answered { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); background: var(--ok-soft); }
+.sp-clarify { color: var(--warn); border-color: rgba(251, 191, 36, 0.4); background: var(--warn-soft); }
+.sp-refused, .sp-error { color: var(--danger); border-color: rgba(248, 113, 113, 0.4); background: var(--danger-soft); }
+
+.table-wrap { max-height: 460px; overflow: auto; }
+.data-table tbody tr:nth-child(even) td { background: rgba(148, 197, 222, 0.03); }
+.data-table thead th { z-index: 2; box-shadow: 0 1px 0 var(--line); }
+
+@keyframes turn-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.turn { animation: turn-in 0.25s ease; }
+
+.caliber-chip {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--accent);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+* { scrollbar-width: thin; scrollbar-color: #2a3a4d transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #26364a; border-radius: 8px; border: 2px solid var(--bg-deep); }
+::-webkit-scrollbar-thumb:hover { background: #33485f; }
+::-webkit-scrollbar-track { background: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
