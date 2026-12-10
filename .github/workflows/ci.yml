@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    name: pytest + 5-gate acceptance (offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies (fully pinned)
+        run: python -m pip install -r requirements.txt
+
+      - name: Build deterministic database
+        run: python db/seed.py
+
+      - name: Unit tests
+        run: python -m pytest -q
+
+      - name: One-command acceptance (5 offline gates, zero API keys)
+        run: python acceptance.py
