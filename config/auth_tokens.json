@@ -1,0 +1,8 @@
+{
+  "_comment": "公开演示令牌 -> tenant_id 映射, 仅限本地 demo。生产部署必须删除本文件或置空, 改用 CHATBI_AUTH_TOKENS 环境变量 / 独立密钥库注入并定期轮换; 未配置时服务照常启动, 但 /health 会如实报告 auth.enabled=false 且 tenant_id 退回调用方自报。",
+  "demo-token-1": 1,
+  "demo-token-2": 2,
+  "demo-token-3": 3,
+  "demo-token-4": 4,
+  "demo-token-5": 5
+}

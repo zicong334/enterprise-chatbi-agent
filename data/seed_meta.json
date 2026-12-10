@@ -1,0 +1,24 @@
+{
+  "seed": 20260107,
+  "data_start": "2025-01-01",
+  "data_end": "2026-12-05",
+  "snapshot_start": "2026-08-08",
+  "table_counts": {
+    "tenant": 5,
+    "fx_rate": 3520,
+    "shop_order": 33799,
+    "order_item": 86663,
+    "return_request": 4487,
+    "return_reversal": 241,
+    "saas_account": 600,
+    "account_activity": 10160,
+    "subscription_event": 954,
+    "warehouse": 10,
+    "sku": 20,
+    "inventory_snapshot": 4800,
+    "inventory_movement": 6414,
+    "purchase_order": 585,
+    "supplier": 15
+  },
+  "total_rows": 152273
+}

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Enterprise ChatBI · Text-to-SQL 分析 Agent 控制台</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<!-- Vue 3 应用挂载点。模板直接书写在 #app 内部，由 vendor/vue.global.prod.js 的运行时编译器就地编译。 -->
+<div id="app" v-cloak>
+  <div class="app-shell">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>Enterprise ChatBI</h1>
+          <p>Text-to-SQL / ChatBI 分析 Agent 控制台</p>
+        </div>
+      </div>
+      <div class="status-strip">
+        <div class="status-chip">
+          <span class="status-dot" :class="connected ? 'dot-ok' : 'dot-down'"></span>
+          <span class="status-label">后端</span>
+          <span class="status-value">{{ connected ? '已连接' : '未连接' }}</span>
+        </div>
+        <div class="status-chip">
+          <span class="status-label">数据表</span>
+          <span class="status-value">{{ statTables }}</span>
+        </div>
+        <div class="status-chip">
+          <span class="status-label">数据行</span>
+          <span class="status-value">{{ statRows }}</span>
+        </div>
+        <div class="status-chip">
+          <span class="status-label">累计请求</span>
+          <span class="status-value">{{ statRequests }}</span>
+        </div>
+        <div class="status-chip">
+          <span class="status-label">P95 延迟</span>
+          <span class="status-value">{{ statP95 }}</span>
+        </div>
+        <div class="status-chip status-endpoint">
+          <span class="status-label">API</span>
+          <span class="status-value">{{ apiBase }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="offline-banner" :class="{ show: !connected }">
+      <span class="offline-icon" aria-hidden="true">!</span>
+      <div class="offline-text">
+        <strong>后端未连接</strong>
+        <span>{{ offlineDetail }}</span>
+      </div>
+      <button class="btn btn-ghost" type="button" @click="reconnect">重新连接</button>
+    </div>
+
+    <main class="layout">
+      <section class="pane pane-main">
+        <div class="ask-bar">
+          <label class="tenant-field">
+            <span>租户</span>
+            <select v-model.number="tenantId">
+              <option v-for="t in tenants" :key="t.id" :value="t.id">{{ t.id }} · {{ t.name }}</option>
+            </select>
+          </label>
+          <input ref="questionInputEl" v-model="questionInput" type="text" autocomplete="off"
+                 :disabled="pending"
+                 placeholder="例如：统计极光跨境 2026 年第一季度各渠道的 GMV（折人民币）和订单量"
+                 @keydown.enter="submitQuestion()" />
+          <button class="btn btn-primary" type="button" :disabled="pending" @click="submitQuestion()">{{ pending ? '分析中…' : '提问' }}</button>
+        </div>
+
+        <div class="suggest-row">
+          <button v-for="s in suggestions" :key="s" class="chip" type="button" @click="useSuggestion(s)">{{ s }}</button>
+        </div>
+
+        <div class="transcript" ref="transcriptEl">
+          <div v-if="!turns.length" class="empty-state">
+            <strong>向分析 Agent 提问</strong>
+            <p>自然语言问题会被翻译为只读 SQL，经 AST 护栏校验后在沙盒中执行。口径存在歧义时，Agent 会主动反问。</p>
+          </div>
+
+          <article v-for="(t, ti) in turns" :key="ti" class="turn" :class="turnClass(t)">
+            <template v-if="t.kind === 'pending'">
+              <div class="turn-q">{{ t.question }}</div>
+              <div class="pending"><span class="spinner"></span><span>正在检索 Schema 并生成 SQL…</span></div>
+            </template>
+
+            <template v-else-if="t.kind === 'error'">
+              <div class="turn-q">{{ t.question }}</div>
+              <div class="banner banner-danger">
+                <div class="banner-head">请求失败</div>
+                <div class="banner-body">{{ t.message }}</div>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="turn-q">
+                <span class="tenant-pill">{{ tenantName(t.tenantId) }}</span>
+                <span>{{ t.question }}</span>
+                <span v-if="t.resolvedOption" class="tenant-pill tenant-pill-clarify">口径：{{ t.resolvedOption }}</span>
+              </div>
+
+              <!-- status = answered -->
+              <div v-if="t.payload.status === 'answered'" class="result">
+                <div class="sql-block">
+                  <div class="sql-head">
+                    <span class="sql-title">生成的 SQL</span>
+                    <button class="btn btn-mini" type="button" @click="copySql(t.payload.sql)">复制</button>
+                  </div>
+                  <pre class="sql-code">{{ t.payload.sql || '' }}</pre>
+                </div>
+
+                <div v-if="(t.payload.columns || []).length" class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr><th v-for="c in t.payload.columns" :key="c">{{ c }}</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(row, ri) in t.payload.rows || []" :key="ri">
+                        <td v-for="(cell, ci) in row || []" :key="ci" :class="{ num: isNumeric(cell) }">{{ fmtCell(cell) }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-else class="no-rows">查询返回 0 行</div>
+
+                <div class="result-foot">
+                  <span class="meta-chip">行数 {{ rowCountText(t.payload) }}</span>
+                  <span v-if="t.payload.truncated" class="meta-chip meta-chip-warn">结果已截断（行数/单元格上限）</span>
+                  <span class="meta-chip">耗时 {{ fmtMs(t.payload.trace && t.payload.trace.total_duration_ms) }} ms</span>
+                  <span class="meta-chip">Token {{ fmtInt(t.payload.trace && t.payload.trace.total_tokens) }}</span>
+                  <span v-if="t.payload.source" class="meta-chip">来源 {{ t.payload.source }}</span>
+                  <button class="btn btn-outline" type="button" @click="exportCsv(t.payload, t.tenantId)">导出 CSV</button>
+                </div>
+
+                <div v-if="t.payload.trace && (t.payload.trace.nodes || []).length" class="trace">
+                  <div class="trace-head">
+                    <span>执行轨迹</span>
+                    <span class="muted">总耗时 {{ fmtMs(t.payload.trace.total_duration_ms) }} ms · Token {{ fmtInt(t.payload.trace.total_tokens) }}</span>
+                  </div>
+                  <div class="trace-list">
+                    <div v-for="n in t.payload.trace.nodes" :key="n.name" class="trace-row">
+                      <span class="trace-name">
+                        <span class="trace-name-cn">{{ nodeLabel(n.name) }}</span>
+                        <em class="trace-name-en">{{ n.name }}</em>
+                      </span>
+                      <div class="trace-bar"><i :style="{ width: traceBarWidth(n, t.payload.trace) + '%' }"></i></div>
+                      <span class="trace-ms">{{ fmtMs(n.duration_ms) }} ms</span>
+                      <span class="trace-token">{{ (n.input_tokens || 0) }}/{{ (n.output_tokens || 0) }}</span>
+                    </div>
+                  </div>
+                  <div class="trace-legend">节点条形宽度按相对最大耗时归一化；右侧为输入/输出 Token</div>
+                </div>
+              </div>
+
+              <!-- status = clarify -->
+              <div v-else-if="t.payload.status === 'clarify'" class="banner banner-warn">
+                <div class="banner-head"><span class="banner-tag">需要澄清口径</span></div>
+                <div class="banner-body">{{ t.payload.clarify_question || '请补充更多口径信息。' }}</div>
+                <div v-if="(t.payload.clarify_options || []).length" class="clarify-options">
+                  <button v-for="o in t.payload.clarify_options" :key="o" class="btn btn-option" type="button"
+                          @click="submitQuestion(t.question, t.tenantId, o)">{{ o }}</button>
+                </div>
+              </div>
+
+              <!-- status = refused -->
+              <div v-else-if="t.payload.status === 'refused'" class="banner banner-danger">
+                <div class="banner-head">
+                  <span class="banner-tag">请求已被拒绝</span>
+                  <code v-if="t.payload.refusal_reason" class="reason-code">{{ t.payload.refusal_reason }}</code>
+                </div>
+                <div class="banner-body">{{ t.payload.refusal_message || '该请求超出只读分析 Agent 的允许范围。' }}</div>
+              </div>
+
+              <!-- status = error -->
+              <div v-else class="banner banner-danger">
+                <div class="banner-head">执行出错</div>
+                <div class="banner-body">{{ t.payload.error_message || t.payload.message || '后端返回了未知错误。' }}</div>
+              </div>
+            </template>
+          </article>
+        </div>
+      </section>
+
+      <aside class="pane pane-side">
+        <section class="card">
+          <header class="card-head">
+            <h2>Schema 检索</h2>
+            <button class="btn btn-mini" type="button" @click="toggleTables">{{ showAllTables ? '返回检索' : '全部表' }}</button>
+          </header>
+          <div class="card-body">
+            <div class="search-row">
+              <input v-model="searchInput" type="search" autocomplete="off"
+                     placeholder="退款 / 库存 / 留存 / 汇率" @input="onSearchInput" />
+            </div>
+
+            <div v-show="!showAllTables" class="schema-results">
+              <div v-if="schema.error && !schema.loaded" class="panel-note panel-note-danger">Schema 加载失败：{{ schema.error }}</div>
+              <div v-else-if="!schema.loaded" class="panel-note">正在加载 Schema 目录…</div>
+
+              <template v-else-if="search.searched">
+                <div v-if="search.loading" class="panel-note">检索中…</div>
+                <div v-else-if="search.error" class="panel-note panel-note-danger">检索失败：{{ search.error }}</div>
+                <div v-else-if="!(search.results || []).length" class="panel-note">没有命中相关表，换个业务词试试（如 退款 / 库存 / 留存 / 汇率）。</div>
+                <template v-else>
+                  <div v-for="r in search.results" :key="r.table" class="schema-hit">
+                    <div class="hit-head">
+                      <button class="hit-name" type="button" @click="toggleTableDetail(r.table)">{{ r.table }}</button>
+                      <span class="domain-tag">{{ r.domain_label || r.domain || '-' }}</span>
+                      <span class="score-chip">得分 {{ scoreText(r.score) }}</span>
+                    </div>
+                    <div class="hit-desc">{{ r.description || '' }}</div>
+                    <div v-if="(r.matched || []).length" class="hit-tags">
+                      <span v-for="m in r.matched" :key="m" class="hit-tag">{{ m }}</span>
+                    </div>
+                    <div v-if="hasRowCount(r)" class="hit-meta">{{ fmtInt(r.row_count) }} 行</div>
+                    <div v-if="expanded[r.table] && schema.byName[r.table]" class="column-table">
+                      <table class="col-table">
+                        <thead><tr><th>字段</th><th>类型</th><th>主键</th><th>说明</th></tr></thead>
+                        <tbody>
+                          <tr v-for="c in schema.byName[r.table].columns || []" :key="c.name">
+                            <td class="col-name">{{ c.name }}</td>
+                            <td class="col-type">{{ c.type || '-' }}</td>
+                            <td><span v-if="c.pk" class="pk-badge">PK</span><span v-else class="muted">—</span></td>
+                            <td class="col-desc">{{ c.description || '' }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </template>
+              </template>
+
+              <div v-else class="panel-note">输入中文业务词检索候选表，或点击「全部表」浏览 15 张表。</div>
+            </div>
+
+            <div v-show="showAllTables" class="table-list">
+              <div v-if="!schema.loaded" class="panel-note">正在加载 Schema 目录…</div>
+              <template v-else>
+                <div v-for="t in schema.tables" :key="t.name" class="table-item">
+                  <button class="table-item-head" type="button" @click="toggleTableDetail(t.name)">
+                    <span class="ti-name">{{ t.name }}</span>
+                    <span class="domain-tag">{{ t.domain_label || t.domain || '-' }}</span>
+                    <span class="ti-rows">{{ fmtInt(t.row_count) }} 行</span>
+                  </button>
+                  <div v-if="expanded[t.name]" class="column-table">
+                    <table class="col-table">
+                      <thead><tr><th>字段</th><th>类型</th><th>主键</th><th>说明</th></tr></thead>
+                      <tbody>
+                        <tr v-for="c in t.columns || []" :key="c.name">
+                          <td class="col-name">{{ c.name }}</td>
+                          <td class="col-type">{{ c.type || '-' }}</td>
+                          <td><span v-if="c.pk" class="pk-badge">PK</span><span v-else class="muted">—</span></td>
+                          <td class="col-desc">{{ c.description || '' }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <header class="card-head">
+            <h2>评测看板</h2>
+            <span class="muted">{{ evalCaption }}</span>
+          </header>
+          <div class="card-body">
+            <div class="eval-body">
+              <div v-if="evalError" class="panel-note panel-note-danger">评测汇总加载失败：{{ evalError }}</div>
+              <div v-else-if="!evalSummary" class="panel-note">正在加载评测汇总…</div>
+
+              <template v-else>
+                <div class="eval-kpi eval-kpi-duo">
+                  <div class="eval-kpi-half">
+                    <div class="kpi-main">{{ evalRate.toFixed(1) }}%</div>
+                    <div class="kpi-sub">离线链路通过率 · {{ fmtInt(evalPassed) }} / {{ fmtInt(evalTotal) }}</div>
+                    <div class="kpi-caliber">口径：gold SQL → 护栏 → 沙盒 → 独立参照值的确定性链路回归，不是自然语言→SQL 准确率</div>
+                  </div>
+                  <div v-if="realLlm && realLlm.total" class="eval-kpi-half eval-kpi-real">
+                    <div class="kpi-main kpi-main-real">{{ (realLlm.pass_rate * 100).toFixed(2) }}%</div>
+                    <div class="kpi-sub">真实模型分层基准 · {{ realLlm.passed }} / {{ realLlm.total }}</div>
+                    <div class="kpi-caliber">口径：真实模型逐题 NL→SQL 在线实跑（含自愈），与左侧离线口径不可互比</div>
+                  </div>
+                </div>
+
+                <div v-if="evalKeys.length" class="eval-chart">
+                  <div v-for="k in evalKeys" :key="k" class="eval-col">
+                    <div class="eval-col-value">{{ fmtInt(evalCategories[k]) }}</div>
+                    <div class="eval-col-bar" :style="{ height: evalBarHeight(k) + '%' }"></div>
+                  </div>
+                </div>
+
+                <div v-if="evalKeys.length" class="eval-legend">
+                  <div v-for="k in evalKeys" :key="k" class="eval-row">
+                    <span class="eval-cat">
+                      <span>{{ k }}</span>
+                      <em v-if="evalDetail(k).kind" class="eval-kind">{{ evalDetail(k).kind }}</em>
+                    </span>
+                    <span class="eval-count">{{ fmtInt(evalCategories[k]) }}</span>
+                    <span class="eval-mini-bar">
+                      <i class="eval-mini-ok" :style="{ width: evalOkWidth(k) + '%' }"></i>
+                      <i class="eval-mini-bad" :style="{ width: evalBadWidth(k) + '%' }"></i>
+                    </span>
+                    <span class="eval-split">{{ evalSplitText(k) }}</span>
+                  </div>
+                </div>
+
+                <div v-if="evalKeys.length" class="eval-legend-note">柱高按各类用例数相对最大值归一化；条形左侧为通过、右侧为未通过，「—」表示该类未提供逐条通过明细。</div>
+              </template>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot-note">
+      <span class="foot-tag">安全护栏</span>
+      sqlglot AST 白名单 + 正则双层校验（只读 / 限租户 / 禁系统表）
+      <span class="foot-sep"></span>
+      <span class="foot-tag">模型</span>
+      <span id="model-label">{{ modelLabel }}</span>
+      <span class="foot-sep"></span>
+      <span class="foot-tag">前端</span>
+      Vue 3（{{ vueVersion }}）本地内置运行时，零构建
+    </footer>
+
+    <div class="toast-host">
+      <div v-for="t in toasts" :key="t.id" class="toast" :class="'toast-' + t.kind + (t.out ? ' toast-out' : '')">{{ t.msg }}</div>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/vue.global.prod.js"></script>
+<script src="./api.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

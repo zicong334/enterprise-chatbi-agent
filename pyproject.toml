@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-chatbi-agent"
+version = "0.1.0"
+description = "企业级 Text-to-SQL / ChatBI 分析 Agent 作品集"
+requires-python = ">=3.11"
+# 与 requirements.txt 保持同一组精确版本; sqlglot 版本对护栏 AST 行为敏感, 升级必须重跑评测。
+dependencies = [
+    "fastapi==0.166.0",
+    "uvicorn[standard]==0.56.0",
+    "pydantic==2.14.4",
+    "sqlglot==30.39.0",
+    "python-multipart==0.0.34",
+    'tzdata==2026.6; sys_platform == "win32"',
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]

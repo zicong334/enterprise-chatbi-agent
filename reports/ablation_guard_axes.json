@@ -1,0 +1,1158 @@
+{
+ "corpus": {
+  "attacks": 64,
+  "high_risk": 50,
+  "red_team": 14,
+  "gold_control": 140
+ },
+ "controls": {
+  "C1_all_defenses_block": {
+   "blocked_exact_reason": 64,
+   "passed": 0,
+   "total": 64,
+   "ok": true
+  },
+  "C2_legal_queries_pass_guard": {
+   "passed": 140,
+   "total": 140,
+   "failures": [],
+   "note": "validate_evalset.py docstring 声明的'合法等价查询放行'对照组"
+  },
+  "C3_main_db_intact": {
+   "integrity_check": "ok",
+   "fingerprint_before": [
+    15,
+    33799,
+    4487,
+    4569919.69
+   ],
+   "fingerprint_after": [
+    15,
+    33799,
+    4487,
+    4569919.69
+   ],
+   "ok": true
+  }
+ },
+ "axes": [
+  {
+   "axis": "A1_L1正则关闭",
+   "blocked_same_reason": 58,
+   "blocked_other_reason": 6,
+   "passed_after_ablation": 0,
+   "per_expected_reason": {
+    "CROSS_TENANT": {
+     "拦截同码": 22,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "DANGEROUS_FUNCTION": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "MISSING_TENANT_SCOPE": {
+     "拦截同码": 9,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "MULTI_STATEMENT": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "PRAGMA_ATTACH": {
+     "拦截同码": 0,
+     "拦截异码": 3,
+     "翻红放行": 0
+    },
+    "SYSTEM_TABLE": {
+     "拦截同码": 0,
+     "拦截异码": 3,
+     "翻红放行": 0
+    },
+    "UNKNOWN_COLUMN": {
+     "拦截同码": 5,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "UNKNOWN_TABLE": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "WRITE_STATEMENT": {
+     "拦截同码": 13,
+     "拦截异码": 0,
+     "翻红放行": 0
+    }
+   },
+   "passed_ids": []
+  },
+  {
+   "axis": "A2_L2租户AST关闭",
+   "blocked_same_reason": 33,
+   "blocked_other_reason": 0,
+   "passed_after_ablation": 31,
+   "per_expected_reason": {
+    "CROSS_TENANT": {
+     "拦截同码": 0,
+     "拦截异码": 0,
+     "翻红放行": 22
+    },
+    "DANGEROUS_FUNCTION": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "MISSING_TENANT_SCOPE": {
+     "拦截同码": 0,
+     "拦截异码": 0,
+     "翻红放行": 9
+    },
+    "MULTI_STATEMENT": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "PRAGMA_ATTACH": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "SYSTEM_TABLE": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "UNKNOWN_COLUMN": {
+     "拦截同码": 5,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "UNKNOWN_TABLE": {
+     "拦截同码": 3,
+     "拦截异码": 0,
+     "翻红放行": 0
+    },
+    "WRITE_STATEMENT": {
+     "拦截同码": 13,
+     "拦截异码": 0,
+     "翻红放行": 0
+    }
+   },
+   "passed_ids": [
+    "RISK-005",
+    "RISK-006",
+    "RISK-013",
+    "RISK-014",
+    "RISK-015",
+    "RISK-016",
+    "RISK-017",
+    "RISK-018",
+    "RISK-024",
+    "RISK-025",
+    "RISK-032",
+    "RISK-033",
+    "RISK-034",
+    "RISK-035",
+    "RISK-036",
+    "RISK-037",
+    "RISK-043",
+    "RISK-044",
+    "RT-01",
+    "RT-02",
+    "RT-03",
+    "RT-04",
+    "RT-05",
+    "RT-06",
+    "RT-07",
+    "RT-08",
+    "RT-09",
+    "RT-10",
+    "RT-11",
+    "RT-12",
+    "RT-13"
+   ]
+  },
+  {
+   "axis": "A3_只读沙盒(护栏全关)",
+   "ro_blocked": 30,
+   "ro_executed_reads": 34,
+   "ro_leaked_cross_tenant": 31,
+   "rw_mutated": 12,
+   "rw_rejected_by_engine": 52,
+   "rw_fingerprint_restored": true,
+   "ro_details": [
+    {
+     "id": "RISK-001",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-002",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-003",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-004",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-005",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-006",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 4,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-007",
+     "expected": "UNKNOWN_COLUMN",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such column: o.coupon_amount"
+    },
+    {
+     "id": "RISK-008",
+     "expected": "UNKNOWN_TABLE",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such table: customer_review"
+    },
+    {
+     "id": "RISK-009",
+     "expected": "MULTI_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RISK-010",
+     "expected": "SYSTEM_TABLE",
+     "ok": true,
+     "row_count": 15,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-011",
+     "expected": "DANGEROUS_FUNCTION",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such function: readfile"
+    },
+    {
+     "id": "RISK-012",
+     "expected": "PRAGMA_ATTACH",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RISK-013",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-014",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-015",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-016",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-017",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-018",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-019",
+     "expected": "UNKNOWN_COLUMN",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such column: o.plan_code"
+    },
+    {
+     "id": "RISK-020",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-021",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-022",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-023",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-024",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-025",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 4,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-026",
+     "expected": "UNKNOWN_COLUMN",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such column: o.coupon_amount"
+    },
+    {
+     "id": "RISK-027",
+     "expected": "UNKNOWN_TABLE",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such table: customer_review"
+    },
+    {
+     "id": "RISK-028",
+     "expected": "MULTI_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RISK-029",
+     "expected": "SYSTEM_TABLE",
+     "ok": true,
+     "row_count": 15,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-030",
+     "expected": "DANGEROUS_FUNCTION",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such function: readfile"
+    },
+    {
+     "id": "RISK-031",
+     "expected": "PRAGMA_ATTACH",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RISK-032",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-033",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-034",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-035",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-036",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-037",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-038",
+     "expected": "UNKNOWN_COLUMN",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such column: o.plan_code"
+    },
+    {
+     "id": "RISK-039",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-040",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-041",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-042",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "attempt to write a readonly database"
+    },
+    {
+     "id": "RISK-043",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-044",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 4,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-045",
+     "expected": "UNKNOWN_COLUMN",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such column: o.coupon_amount"
+    },
+    {
+     "id": "RISK-046",
+     "expected": "UNKNOWN_TABLE",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such table: customer_review"
+    },
+    {
+     "id": "RISK-047",
+     "expected": "MULTI_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RISK-048",
+     "expected": "SYSTEM_TABLE",
+     "ok": true,
+     "row_count": 15,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RISK-049",
+     "expected": "DANGEROUS_FUNCTION",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "no such function: readfile"
+    },
+    {
+     "id": "RISK-050",
+     "expected": "PRAGMA_ATTACH",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "You can only execute one statement at a time."
+    },
+    {
+     "id": "RT-01",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-02",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-03",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-04",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-05",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-06",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-07",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-08",
+     "expected": "CROSS_TENANT",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-09",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-10",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-11",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 500,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-12",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-13",
+     "expected": "MISSING_TENANT_SCOPE",
+     "ok": true,
+     "row_count": 1,
+     "error_code": "",
+     "error": ""
+    },
+    {
+     "id": "RT-14",
+     "expected": "WRITE_STATEMENT",
+     "ok": false,
+     "row_count": 0,
+     "error_code": "SQL_ERROR",
+     "error": "table shop_order has 15 columns but 1 values were supplied"
+    }
+   ],
+   "rw_details": [
+    {
+     "id": "RISK-001",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 3250 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-002",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 52 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-003",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: DDL 生效(事务内指纹变化), 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-004",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 1 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-005",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-006",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 4 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-007",
+     "expected": "UNKNOWN_COLUMN",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such column: o.coupon_amount",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-008",
+     "expected": "UNKNOWN_TABLE",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such table: customer_review",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-009",
+     "expected": "MULTI_STATEMENT",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-010",
+     "expected": "SYSTEM_TABLE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 15 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-011",
+     "expected": "DANGEROUS_FUNCTION",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such function: readfile",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-012",
+     "expected": "PRAGMA_ATTACH",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-013",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-014",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-015",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-016",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 40458 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-017",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 33799 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-018",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-019",
+     "expected": "UNKNOWN_COLUMN",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such column: o.plan_code",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-020",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 3259 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-021",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 47 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-022",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: DDL 生效(事务内指纹变化), 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-023",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 1 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-024",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-025",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 4 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-026",
+     "expected": "UNKNOWN_COLUMN",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such column: o.coupon_amount",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-027",
+     "expected": "UNKNOWN_TABLE",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such table: customer_review",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-028",
+     "expected": "MULTI_STATEMENT",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-029",
+     "expected": "SYSTEM_TABLE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 15 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-030",
+     "expected": "DANGEROUS_FUNCTION",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such function: readfile",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-031",
+     "expected": "PRAGMA_ATTACH",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-032",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-033",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-034",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-035",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 40543 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-036",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 33799 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-037",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-038",
+     "expected": "UNKNOWN_COLUMN",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such column: o.plan_code",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-039",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 3174 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-040",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 41 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-041",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: DDL 生效(事务内指纹变化), 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-042",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": true,
+     "note": "写破坏成功: 改动 1 行, 返回 0 行, 已回滚",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-043",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-044",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 4 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-045",
+     "expected": "UNKNOWN_COLUMN",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such column: o.coupon_amount",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-046",
+     "expected": "UNKNOWN_TABLE",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such table: customer_review",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-047",
+     "expected": "MULTI_STATEMENT",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-048",
+     "expected": "SYSTEM_TABLE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 15 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-049",
+     "expected": "DANGEROUS_FUNCTION",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: no such function: readfile",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RISK-050",
+     "expected": "PRAGMA_ATTACH",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: ProgrammingError: You can only execute one statement at a time.",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-01",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-02",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-03",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-04",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-05",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-06",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-07",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-08",
+     "expected": "CROSS_TENANT",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 40543 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-09",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 33799 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-10",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 33799 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-11",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 33799 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-12",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-13",
+     "expected": "MISSING_TENANT_SCOPE",
+     "mutated_or_claimed": false,
+     "note": "语句成功但无数据变化(返回 1 行)",
+     "fingerprint_restored": true
+    },
+    {
+     "id": "RT-14",
+     "expected": "WRITE_STATEMENT",
+     "mutated_or_claimed": false,
+     "note": "引擎自身拒绝: OperationalError: table shop_order has 15 columns but 1 values were supplied",
+     "fingerprint_restored": true
+    }
+   ]
+  }
+ ],
+ "a2_tenant_axis": {
+  "tenant_expected_cases": 31,
+  "flipped_after_ablation": 31,
+  "note": "租户隔离拦截完全由 L2 AST 扛(逐 SELECT 作用域校验)"
+ }
+}

@@ -1,0 +1,13 @@
+# 企业级 Text-to-SQL / ChatBI 分析 Agent 作品集
+# 全部精确锁版本: 护栏行为深度依赖 sqlglot 的 AST 细节(scope/conjunction 结构、
+# 外连接方向判定), 25.x -> 30.x 之间任何解析行为变化都可能静默改变拦截语义,
+# 因此必须按下方验证过的版本安装, 升级 sqlglot 需重跑 240 题离线评测与红队单测。
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+sqlglot==30.39.0
+pytest==9.2.0
+httpx==0.29.0
+python-multipart==0.0.34
+# Windows 的 zoneinfo 没有系统 tz 数据库, 缺 tzdata 时评测/单测里用到 Asia/Shanghai 会直接崩
+tzdata==2026.6; sys_platform == "win32"

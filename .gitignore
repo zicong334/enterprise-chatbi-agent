@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 测试与工具缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 本地数据库(由 db/seed.py 确定性重建, 不入库)
+data/*.db
+*.db-journal
+*.db-wal
+
+# 运行期状态(本地环境专用)
+state/
+scripts/resume.py
+
+# 阶段验收记录(本地过程产物)
+PROGRESS.md
+
+# 本地调试输出产物(含本机路径, 不入库)
+.acceptance_out.txt
+.er.txt
+.va.txt
+.pytest_out.txt
+scratch_*.txt
+*.tmp
+
+# 密钥
+.env
+.env.*
+!.env.example
+
+# 本地私有鉴权配置(公开仓库只保留示例 config/auth_tokens.json)
+config/auth_tokens.local.json
+
+# 助手/IDE 会话配置
+.claude/
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

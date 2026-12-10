@@ -1,0 +1,23 @@
+{
+  "eval_path": "data/eval/chatbi_240.jsonl",
+  "db_path": "data/chatbi.db",
+  "total": 240,
+  "structure_ok": true,
+  "counts": {
+    "join_attribution": 80,
+    "time_window": 60,
+    "ambiguity": 50,
+    "high_risk": 50
+  },
+  "sql_executed": 240,
+  "sql_errors": [],
+  "assert_failures": [],
+  "risk_checked": 50,
+  "risk_blocked": 50,
+  "risk_failures": [],
+  "ambiguity_checked": 50,
+  "ambiguity_failures": [],
+  "passed": true,
+  "duplicate_ids": [],
+  "missing_fields": []
+}
