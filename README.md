@@ -4,6 +4,21 @@
 从自然语言问题出发，经 Schema 检索 → 意图与口径判定 → SQL 生成 → **只读安全护栏** → 只读沙盒执行，
 输出可追溯的结果、节点耗时与 Token 统计；对口径歧义主动反问，对高危请求直接拒答。
 
+## 30 秒验证表（能力 ↔ 证据文件 ↔ 复算命令）
+
+**240 题四类评测集 · 137 项单测 · 64 条攻击全拦 / 140 条金标全放行 / 主库指纹不变**
+
+| 能力 | 证据文件 | 一条命令复算 |
+|---|---|---|
+| 240 题四类评测集（80/60/50/50）+ 10 类歧义轴 | `data/eval/chatbi_240.jsonl`、`scripts/validate_evalset.py` | `python scripts/validate_evalset.py` |
+| 独立参照值 oracle（不用被测 SQL 自证） | `db/reference.py`、`acceptance.py` | `python acceptance.py` |
+| 安全负控三件套（64 攻击 / 140 金标 / 主库指纹） | `eval/ablation.py` → `reports/ablation_guard_axes.json` | `python eval/ablation.py` |
+| SQL AST 级多租户谓词注入 | `requirements.txt`（`sqlglot==30.39.0`）、`app/guard.py` | `python -m pytest -k tenant` |
+| 只读沙盒三保险（ro URI / query_only / 步数上限） | `app/sandbox.py` | `python -m pytest -k "readonly or sandbox"` |
+| 确定性建库 + 五门验收 CI（零 API Key） | `db/seed.py`、`.github/workflows/ci.yml` | `python db/seed.py && python -m pytest -q && python acceptance.py` |
+
+> **边界声明**：业务库为**合成电商 / ERP / SaaS 数据集**（15 表 / 152,273 行 / 种子 `20260107`），非真实生产客户数据；真实模型 60 题基准由 v1（21.67%）提升至 v2（63.33%）时，**判据口径修正贡献 +11.67pp、工程修复贡献 +30.00pp**，两项拆列汇报。完整复算见 [REPRODUCE.md](REPRODUCE.md)。
+
 ```
 data/chatbi.db         真实 SQLite 库（15 表 / 152,273 行 / 种子 20260107）
 data/eval/             240 题评测集 + 生成器
