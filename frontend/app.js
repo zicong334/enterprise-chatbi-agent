@@ -180,11 +180,21 @@
       }
 
       /* ---------- 数据加载 ---------- */
+      var recovering = false;
       function loadHealth() {
+        var prev = healthState.value;
         return API.getHealth().then(function (d) {
           healthState.value = 'ok';
           health.value = d || {};
           offlineDetail.value = '';
+          if (prev === 'down' && !recovering) {
+            recovering = true;
+            Promise.all([loadSchema(), loadEval()]).then(function () {
+              recovering = false;
+            }, function () {
+              recovering = false;
+            });
+          }
         }).catch(function (err) {
           healthState.value = 'down';
           health.value = null;
@@ -221,11 +231,16 @@
         });
       }
 
+      var searchSeq = 0;
+      var searchCtrl = null;
       function doSearch(query) {
         var q = (query || '').trim();
+        var mySeq = ++searchSeq;
+        if (searchCtrl) { searchCtrl.abort(); searchCtrl = null; }
         search.query = q;
         if (!q) {
           search.searched = false;
+          search.loading = false;
           search.results = [];
           search.error = null;
           return;
@@ -233,10 +248,13 @@
         search.searched = true;
         search.loading = true;
         search.error = null;
-        API.searchSchema(q, 5).then(function (d) {
+        searchCtrl = (typeof AbortController === 'function') ? new AbortController() : null;
+        API.searchSchema(q, 5, searchCtrl ? searchCtrl.signal : undefined).then(function (d) {
+          if (mySeq !== searchSeq) { return; }
           search.results = (d && d.results) || [];
           search.loading = false;
         }).catch(function (err) {
+          if (mySeq !== searchSeq) { return; }
           search.loading = false;
           search.error = err.message;
         });
@@ -256,7 +274,9 @@
         });
         var idx = turns.length - 1;
         pending.value = true;
-        questionInput.value = '';
+        if (question === undefined || question === null) {
+          questionInput.value = '';
+        }
 
         API.ask({
           question: q,
@@ -282,9 +302,16 @@
         });
       }
 
+      function canExport(payload) {
+        if (!payload || !payload.sql) { return false; }
+        if (typeof payload.row_count === 'number') { return payload.row_count > 0; }
+        return Array.isArray(payload.rows) && payload.rows.length > 0;
+      }
+
       function exportCsv(payload, tid) {
-        var sql = payload.sql || '';
+        var sql = payload && payload.sql ? payload.sql : '';
         if (!sql) { toast('没有可导出的 SQL', 'warn'); return; }
+        if (!canExport(payload)) { toast('查询返回 0 行，没有可导出的数据', 'warn'); return; }
         var url = payload.export && payload.export.csv_url;
         API.exportCsv(tid || tenantId.value, sql, url).then(function (csv) {
           if (typeof csv !== 'string' || !csv.length) {
@@ -368,10 +395,15 @@
         return r && typeof r.row_count === 'number';
       }
 
+      function statusKey(t) {
+        if (!t || t.kind === 'pending') { return 'pending'; }
+        if (t.kind === 'error') { return 'error'; }
+        var st = t.payload && t.payload.status;
+        return (st === 'answered' || st === 'clarify' || st === 'refused') ? st : 'error';
+      }
+
       function turnClass(t) {
-        if (t.kind === 'pending') { return 'turn-pending'; }
-        if (t.kind === 'error') { return 'turn-error'; }
-        return 'turn-' + ((t.payload && t.payload.status) || 'error');
+        return 'turn-' + statusKey(t);
       }
 
       function rowCountText(p) {
@@ -425,12 +457,24 @@
       }
 
       /* ---------- 会话区自动滚动 ---------- */
-      Vue.watch(turns, function () {
-        Vue.nextTick(function () {
-          var host = transcriptEl.value;
-          if (host) { host.scrollTop = host.scrollHeight; }
-        });
-      }, { deep: true, flush: 'post' });
+      function alignLastTurnTop() {
+        var host = transcriptEl.value;
+        if (!host || !host.lastElementChild) { return; }
+        var last = host.lastElementChild;
+        host.scrollTop += last.getBoundingClientRect().top - host.getBoundingClientRect().top;
+      }
+
+      Vue.watch(function () { return turns.length; }, function () {
+        Vue.nextTick(alignLastTurnTop);
+      }, { flush: 'post' });
+
+      Vue.watch(function () {
+        return turns.length ? turns[turns.length - 1].kind : '';
+      }, function (nextKind, prevKind) {
+        if (prevKind === 'pending' && (nextKind === 'done' || nextKind === 'error')) {
+          Vue.nextTick(alignLastTurnTop);
+        }
+      }, { flush: 'post' });
 
       /* ---------- 生命周期 ---------- */
       Vue.onMounted(function () {
@@ -481,11 +525,13 @@
 
         turns: turns,
         transcriptEl: transcriptEl,
+        statusKey: statusKey,
         turnClass: turnClass,
         tenantName: tenantName,
         copySql: copySql,
         sqlHtml: sqlHtml,
         statusLabel: statusLabel,
+        canExport: canExport,
         exportCsv: exportCsv,
         fmtCell: fmtCell,
         fmtInt: fmtInt,

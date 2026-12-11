@@ -70,6 +70,27 @@
     return this.tokenOverride || demoTokenFor(tenantId);
   };
 
+  function buildHttpErrorMessage(status, text, parsed, labelPath) {
+    var fallback = '接口返回 HTTP ' + status + '（' + labelPath + '）';
+    var obj = (parsed && parsed.detail && typeof parsed.detail === 'object') ? parsed.detail : parsed;
+    var code = obj && (obj.reason_code || obj.error) ? String(obj.reason_code || obj.error) : '';
+    var msg = '';
+    if (obj && obj.message) {
+      msg = String(obj.message);
+    } else if (parsed && typeof parsed.detail === 'string') {
+      msg = parsed.detail;
+    } else if (parsed && typeof parsed.message === 'string') {
+      msg = parsed.message;
+    }
+    var out = (code ? '「' + code + '」' : '') + (msg || fallback);
+    if (status === 403 && out.indexOf('租户') >= 0 && out.indexOf('切换') < 0) {
+      out += '（请切换对应租户或检查访问令牌）';
+    } else if (status === 403 && !msg) {
+      out += '（请切换对应租户或检查访问令牌）';
+    }
+    return out;
+  }
+
   /* ---------- 内部请求器 ---------- */
   ChatBIApi.prototype.request = function (path, opts) {
     opts = opts || {};
@@ -77,9 +98,19 @@
     var url = this.baseUrl + path;
     var controller = (typeof AbortController === 'function') ? new AbortController() : null;
     var timer = null;
+    var externalAborted = false;
     var timeout = opts.timeout || this.timeout;
+    if (opts.signal && opts.signal.aborted) {
+      return Promise.reject(new ApiError('请求已取消（' + (opts.label || path) + '）', 'aborted', null));
+    }
     if (controller) {
       timer = setTimeout(function () { controller.abort(); }, timeout);
+      if (opts.signal && typeof opts.signal.addEventListener === 'function') {
+        opts.signal.addEventListener('abort', function () {
+          externalAborted = true;
+          controller.abort();
+        }, { once: true });
+      }
     }
     var init = {
       method: opts.method || 'GET',
@@ -101,16 +132,18 @@
       if (res.status === 204) { return null; }
       if (!res.ok) {
         return res.text().then(function (text) {
+          var parsed = null;
+          if (text) { try { parsed = JSON.parse(text); } catch (e) { parsed = null; } }
           throw new ApiError(
-            '接口返回 HTTP ' + res.status + '（' + (opts.label || path) + '）',
+            buildHttpErrorMessage(res.status, text, parsed, opts.label || path),
             'http',
-            { status: res.status, body: text }
+            { status: res.status, body: text, parsed: parsed }
           );
         }, function () {
           throw new ApiError(
             '接口返回 HTTP ' + res.status + '（' + (opts.label || path) + '）',
             'http',
-            { status: res.status, body: '' }
+            { status: res.status, body: '', parsed: null }
           );
         });
       }
@@ -122,6 +155,9 @@
       if (timer) { clearTimeout(timer); }
       if (err instanceof ApiError) { throw err; }
       if (err && err.name === 'AbortError') {
+        if (externalAborted) {
+          throw new ApiError('请求已取消（' + (opts.label || path) + '）', 'aborted', null);
+        }
         throw new ApiError('请求超时（' + timeout + 'ms）：' + (opts.label || path), 'timeout', null);
       }
       throw new ApiError(
@@ -143,10 +179,11 @@
   };
 
   /* ---------- 3) Schema 检索 ---------- */
-  ChatBIApi.prototype.searchSchema = function (query, topK) {
+  ChatBIApi.prototype.searchSchema = function (query, topK, signal) {
     return this.request('/api/schema/search', {
       method: 'POST',
       body: { query: query, top_k: topK || 5 },
+      signal: signal,
       label: 'Schema 检索'
     });
   };

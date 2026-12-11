@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 22V14h4v8H8zm6 0V10h4v12h-4zm6 0v-6h4v6h-4z' fill='%232dd4bf'/%3E%3C/svg%3E" />
 <title>Enterprise ChatBI · Text-to-SQL 分析 Agent 控制台</title>
 <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -46,6 +47,7 @@
           <span class="status-label">API</span>
           <span class="status-value">{{ apiBase }}</span>
         </div>
+        <button class="btn btn-mini" type="button" @click="reconnect">刷新数据</button>
       </div>
     </header>
 
@@ -91,7 +93,12 @@
             </template>
 
             <template v-else-if="t.kind === 'error'">
-              <div class="turn-q">{{ t.question }}</div>
+              <div class="turn-q">
+                <span class="tenant-pill">{{ tenantName(t.tenantId) }}</span>
+                <span>{{ t.question }}</span>
+                <span v-if="t.resolvedOption" class="tenant-pill tenant-pill-clarify">口径：{{ t.resolvedOption }}</span>
+                <span class="status-pill sp-error">错误</span>
+              </div>
               <div class="banner banner-danger">
                 <div class="banner-head">请求失败</div>
                 <div class="banner-body">{{ t.message }}</div>
@@ -103,7 +110,7 @@
                 <span class="tenant-pill">{{ tenantName(t.tenantId) }}</span>
                 <span>{{ t.question }}</span>
                 <span v-if="t.resolvedOption" class="tenant-pill tenant-pill-clarify">口径：{{ t.resolvedOption }}</span>
-                <span class="status-pill" :class="'sp-' + t.payload.status">{{ statusLabel(t.payload.status) }}</span>
+                <span class="status-pill" :class="'sp-' + statusKey(t)">{{ statusLabel(t.payload.status) }}</span>
               </div>
 
               <!-- status = answered -->
@@ -121,12 +128,13 @@
                     <thead>
                       <tr><th v-for="c in t.payload.columns" :key="c">{{ c }}</th></tr>
                     </thead>
-                    <tbody>
-                      <tr v-for="(row, ri) in t.payload.rows || []" :key="ri">
+                    <tbody v-if="(t.payload.rows || []).length">
+                      <tr v-for="(row, ri) in t.payload.rows" :key="ri">
                         <td v-for="(cell, ci) in row || []" :key="ci" :class="{ num: isNumeric(cell) }">{{ fmtCell(cell) }}</td>
                       </tr>
                     </tbody>
                   </table>
+                  <div v-if="!(t.payload.rows || []).length" class="no-rows">查询返回 0 行</div>
                 </div>
                 <div v-else class="no-rows">查询返回 0 行</div>
 
@@ -136,7 +144,9 @@
                   <span class="meta-chip">耗时 {{ fmtMs(t.payload.trace && t.payload.trace.total_duration_ms) }} ms</span>
                   <span class="meta-chip">Token {{ fmtInt(t.payload.trace && t.payload.trace.total_tokens) }}</span>
                   <span v-if="t.payload.source" class="meta-chip">来源 {{ t.payload.source }}</span>
-                  <button class="btn btn-outline" type="button" @click="exportCsv(t.payload, t.tenantId)">导出 CSV</button>
+                  <button class="btn btn-outline" type="button" :disabled="!canExport(t.payload)"
+                          :title="canExport(t.payload) ? '导出为 CSV' : '查询返回 0 行，无数据可导出'"
+                          @click="exportCsv(t.payload, t.tenantId)">导出 CSV</button>
                 </div>
 
                 <div v-if="t.payload.trace && (t.payload.trace.nodes || []).length" class="trace">
